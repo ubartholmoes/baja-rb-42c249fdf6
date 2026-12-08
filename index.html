@@ -85,6 +85,7 @@ const n1=v=>v==null||v===''?'':(Math.round(v*10)/10).toLocaleString('de-DE',{min
 const n0=v=>v==null||v===''?'':Math.round(v).toLocaleString('de-DE');
 const hm=h=>{if(h==null||h==='')return'';const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h'};
 const vor=v=>{if(v==null||v==='')return'';const m=Math.round(Math.abs(v)*60);return(v>=0?'+':'−')+Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h'};
+const fkt=s=>(+s.slice(8,10))+'.'+(+s.slice(5,7))+'. '+s.slice(11,16);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function render(){
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
@@ -110,14 +111,14 @@ function render(){
     if(r.umweg) fl.push('<span class="chip">↔ '+n1(r.umweg)+' km abseits</span>');
     if(r.resup!=null&&r.resup>5) fl.push('<span class="chip w">'+hm(r.resup)+' bis Resupply</span>');
     if(r.wasser!=null&&r.wasser>=100) fl.push('<span class="chip w">'+n0(r.wasser)+' km bis Wasser</span>');
-    if(r.vor!=null&&r.vor!=='') fl.push('<span class="chip">Miron '+vor(r.vor)+'</span>');
+    if(r.miron) fl.push('<span class="chip">FKT '+fkt(r.miron)+'</span>');
     if(r.pause) fl.push('<span class="chip">Pause '+hm(r.pause)+' · weiter '+fmtT(r.weiter)+'</span>');
     const det=[
       ['Ankunft',fmtD(r.t)+' '+fmtT(r.t)],
       ['km',n1(r.km)],['Höhe',r.hm!=null?n0(r.hm)+' m':''],
       ['bis Wasser',r.wasser!=null?n1(r.wasser)+' km':''],
       ['bis Resupply',hm(r.resup)],['Umweg',r.umweg?n1(r.umweg)+' km einfach':''],
-      ['Miron 2022 hyp.',r.miron?fmtD(r.miron)+' '+fmtT(r.miron):''],['Vorsprung',vor(r.vor)],['Pause',r.pause?hm(r.pause)+' ('+esc(r.art||'')+')':''],['weiter ab',r.weiter?fmtD(r.weiter)+' '+fmtT(r.weiter):'']
+      ['FKT (Miron 2022)',r.miron?fmtD(r.miron)+' '+fmtT(r.miron):''],['Vorsprung',vor(r.vor)],['Pause',r.pause?hm(r.pause)+' ('+esc(r.art||'')+')':''],['weiter ab',r.weiter?fmtD(r.weiter)+' '+fmtT(r.weiter):'']
     ].filter(x=>x[1]).map(x=>'<b>'+x[0]+'</b><span>'+x[1]+'</span>').join('');
     h+='<div class="row '+r.cls+'" data-i="'+i+'" data-t="'+(r.t||'')+'">'+
       '<div class="l1"><span class="time">'+fmtT(r.t)+'</span><span class="ort">'+esc(r.ort)+'</span><span class="km">'+n1(r.km)+' km</span></div>'+
