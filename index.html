@@ -291,26 +291,8 @@ async function renderGuide(){
   const M=document.getElementById('main');
   let rec=null;try{rec=await IDB.get('guide')}catch(e){}
   if(mode!=='guide')return;
-  if(!rec){
-    M.innerHTML='<div class="gimp"><p><b>Route Guide freischalten</b></p><p>Der Guide ist in der App enthalten. Gib einmal das Passwort ein, danach liegt er entschlüsselt auf diesem Gerät und geht ohne Netz.</p>'+
-      '<p><input id="gpw" type="password" autocomplete="current-password" placeholder="Passwort" style="width:100%;font-size:16px;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></p>'+
-      '<p id="gerr" style="color:var(--warn);display:none"></p><label id="gok">Freischalten</label>'+
-      '<p style="margin-top:16px;font-size:13px;color:var(--mute)">Oder ein anderes PDF wählen: <label style="background:none;color:var(--stage-b);padding:0">PDF auswählen<input id="gfile" type="file" accept="application/pdf,.pdf" hidden></label></p></div>';
-    const unlock=async()=>{const pw=document.getElementById('gpw').value;const er=document.getElementById('gerr');er.style.display='none';
-      try{const b=new Uint8Array(await (await fetch('guide.enc')).arrayBuffer());
-        if(String.fromCharCode(...b.slice(0,4))!=='RBG1')throw new Error('Datei defekt');
-        const salt=b.slice(4,20),iv=b.slice(20,32),ct=b.slice(32);
-        const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
-        const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-        let pt;try{pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct)}catch(e){throw new Error('Passwort falsch')}
-        await IDB.set('guide',{name:'Baja_Divide_Route_Guide_v2026.pdf',data:pt,ts:Date.now()});LS.set('rb-gscroll','0');renderGuide();
-      }catch(e){er.textContent=e.message||String(e);er.style.display='block'}};
-    document.getElementById('gok').onclick=unlock;
-    document.getElementById('gpw').onkeydown=e=>{if(e.key==='Enter')unlock()};
-    document.getElementById('gfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;M.innerHTML='<div class="wtop">Speichere …</div>';
-      const buf=await f.arrayBuffer();await IDB.set('guide',{name:f.name,data:buf,ts:Date.now()});LS.set('rb-gscroll','0');renderGuide();};
-    return;
-  }
+  if(!rec){try{const r=await fetch('guide.pdf');if(!r.ok)throw 0;rec={builtin:true,data:await r.arrayBuffer()}}catch(e){M.innerHTML='<div class="info">Guide nicht verfügbar. Einmal mit Netz öffnen.</div>';return}}
+  if(mode!=='guide')return;
   M.innerHTML='<div class="wtop">Lade Guide …</div>';
   try{
     if(!PDFJS){PDFJS=await import('./pdfjs/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='./pdfjs/pdf.worker.min.mjs';}
@@ -336,7 +318,11 @@ async function renderGuide(){
     lines.forEach((l,k)=>{const m=l.trim().match(/^(\d{1,2})\/(.{3,80})$/);if(m){let km='';for(let j=k+1;j<Math.min(k+6,lines.length);j++){if(/^\d{1,2}\//.test(lines[j].trim()))break;const d=lines[j].match(/\(([\d.,]+)\s*km\)/);if(d){km=' · '+d[1].replace('.',',')+' km';break}}
       const o=document.createElement('option');o.value=i;o.textContent=m[1]+'. '+m[2].trim()+km+' (S. '+i+')';sel.appendChild(o);}});}})();
   sel.onchange=()=>{const el=document.getElementById('gp'+sel.value);if(el){const hh=document.querySelector('header').offsetHeight+6;scrollTo({top:el.getBoundingClientRect().top+scrollY-hh})}sel.value='';};
-  document.getElementById('gdel').onclick=async()=>{if(confirm('Gespeicherten Guide entfernen und ein anderes PDF wählen?')){await IDB.del('guide');gDoc=null;renderGuide()}};
+  document.getElementById('gdel').onclick=async()=>{
+    if(!rec.builtin){if(confirm('Eigenes PDF entfernen und wieder den eingebauten Guide zeigen?')){await IDB.del('guide');gDoc=null;LS.set('rb-gscroll','0');renderGuide()}return}
+    if(!confirm('Ein eigenes PDF statt des eingebauten Guides laden?'))return;
+    const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';
+    inp.onchange=async()=>{const f=inp.files[0];if(!f)return;await IDB.set('guide',{name:f.name,data:await f.arrayBuffer(),ts:Date.now()});gDoc=null;LS.set('rb-gscroll','0');renderGuide()};inp.click()};
   const y=+(LS.get('rb-gscroll')||0);if(y)setTimeout(()=>scrollTo(0,y),50);
 }
 addEventListener('scroll',()=>{if(mode==='guide'){clearTimeout(window._gs);window._gs=setTimeout(()=>LS.set('rb-gscroll',String(Math.round(scrollY))),300)}},{passive:true});
